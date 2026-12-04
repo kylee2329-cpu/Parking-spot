@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>주차 자리 기록</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #181a1f;
+    --muted: #68707d;
+    --border: #e5e8ed;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --accent-text: #1d4ed8;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --chip: #f1f3f6;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #272b36;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-text: #93c5fd;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --chip: #232732;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 760px) {
+    body { padding: 24px 24px calc(32px + env(safe-area-inset-bottom)); }
+    .wrap {
+      grid-template-columns: 1fr 1.15fr;
+      align-items: start;
+    }
+  }
+  .col-left, .col-right { display: flex; flex-direction: column; gap: 16px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .current-empty {
+    text-align: center;
+    padding: 20px 8px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .current-empty .big-emoji { font-size: 34px; display: block; margin-bottom: 6px; }
+
+  .spot-hero {
+    background: var(--accent-soft);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .spot-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+    margin-bottom: 6px;
+  }
+  .spot-main {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    word-break: keep-all;
+  }
+  .spot-meta {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .spot-memo {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 14px;
+    color: var(--text);
+  }
+  .spot-photo-wrap {
+    margin-top: 12px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .spot-photo-wrap img {
+    width: 100%;
+    max-height: 260px;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: 0;
+    border-radius: 12px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    width: 100%;
+    font-size: 16px;
+    padding: 15px;
+  }
+  .btn-ghost {
+    background: var(--chip);
+    color: var(--text);
+    flex: 1;
+  }
+  .btn-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+    flex: 1;
+  }
+  .btn-danger-solid {
+    background: var(--danger);
+    color: #fff;
+    flex: 1;
+  }
+
+  .section-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 14px 0 8px;
+  }
+  .section-label:first-of-type { margin-top: 0; }
+
+  .grid-floors {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .grid-zones {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .pick-btn {
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 13px 6px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .pick-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  .pick-btn.sub {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .input-row { display: flex; gap: 8px; }
+  input[type="text"] {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tag-btn {
+    border: 0;
+    background: var(--chip);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tag-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .photo-upload-box {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .photo-label {
+    flex: 1;
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+    cursor: pointer;
+    display: block;
+  }
+  .photo-label input { display: none; }
+  .photo-preview-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    background: var(--bg);
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+  .photo-preview-mini img {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .photo-preview-mini span {
+    font-size: 13px;
+    color: var(--muted);
+    flex: 1;
+  }
+  .photo-clear-btn {
+    border: 0;
+    background: var(--chip);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--bg);
+    font-size: 14px;
+    gap: 10px;
+  }
+  .history-spot { font-weight: 700; color: var(--text); }
+  .history-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .history-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  .tip-box {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .tip-box summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text);
+    font-size: 14px;
+    list-style: none;
+  }
+  .tip-box summary::-webkit-details-marker { display: none; }
+  .tip-box ol { margin: 10px 0 0; padding-left: 18px; }
+  .tip-box li { margin-bottom: 5px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #111827;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 99;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+  .modal.open { display: flex; }
+  .modal img { max-width: 100%; max-height: 85vh; border-radius: 12px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="col-left">
+      <div class="card">
+        <div class="card-title">
+          <span>📍 지금 내 차 위치</span>
+          <span id="elapsedBadge" style="font-size:12px;color:var(--accent-text);"></span>
+        </div>
+        <div id="currentView"></div>
+      </div>
+
+      <div class="card">
+        <details class="tip-box">
+          <summary>💡 바탕화면 아이콘 &amp; 와이파이 알림 팁</summary>
+          <ol>
+            <li><b>폰 바탕화면에 바로 빼기</b>: 크롬 우측 상단 <b>⋮</b> → <b>홈 화면에 추가</b>를 누르면 앱처럼 바로 열립니다.</li>
+            <li><b>와이파이 연결 알림 (모드 및 루틴)</b>: 설정 → 모드 및 루틴 → <code>+</code> → 조건 <b>[Wi-Fi 연결됨: 사무실 와이파이]</b> → 동작 <b>[알림 또는 이 웹앱 열기]</b>로 걸어두면 차에서 내리자마자 자동으로 뜹니다!</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="card">
+        <div class="card-title"><span>🚗 새 주차 자리 저장</span></div>
+
+        <div class="section-label">층수 선택</div>
+        <div class="grid-floors" id="floorGrid">
+          <button type="button" class="pick-btn" data-floor="B1">B1</button>
+          <button type="button" class="pick-btn" data-floor="B2">B2</button>
+          <button type="button" class="pick-btn" data-floor="B3">B3</button>
+          <button type="button" class="pick-btn" data-floor="B4">B4</button>
+          <button type="button" class="pick-btn" data-floor="B5">B5</button>
+          <button type="button" class="pick-btn sub" data-floor="지상/외부">지상·외부</button>
+        </div>
+
+        <div class="section-label">구역 선택</div>
+        <div class="grid-zones" id="zoneGrid">
+          <button type="button" class="pick-btn" data-zone="A">A</button>
+          <button type="button" class="pick-btn" data-zone="B">B</button>
+          <button type="button" class="pick-btn" data-zone="C">C</button>
+          <button type="button" class="pick-btn" data-zone="D">D</button>
+          <button type="button" class="pick-btn" data-zone="E">E</button>
+          <button type="button" class="pick-btn" data-zone="F">F</button>
+          <button type="button" class="pick-btn sub" data-zone="">없음</button>
+          <button type="button" class="pick-btn sub" data-zone="CUSTOM">직접</button>
+        </div>
+        <div id="customZoneWrap" style="display:none; margin-top:8px;">
+          <input type="text" id="customZoneInput" placeholder="구역 직접 입력 (예: 가, 1구역, 옥상)">
+        </div>
+
+        <div class="section-label">기둥 번호 / 메모 (선택)</div>
+        <div class="input-row">
+          <input type="text" id="pillarInput" placeholder="기둥/자리 번호 (예: 12, B-04)" style="flex:1;">
+        </div>
+        <div class="tag-row" id="quickTags">
+          <button type="button" class="tag-btn" data-tag="엘리베이터 앞">엘리베이터 앞</button>
+          <button type="button" class="tag-btn" data-tag="기둥 옆">기둥 옆</button>
+          <button type="button" class="tag-btn" data-tag="출구 쪽">출구 쪽</button>
+          <button type="button" class="tag-btn" data-tag="전기차 구역">전기차 구역</button>
+        </div>
+        <div style="margin-top:8px;">
+          <input type="text" id="memoInput" placeholder="추가 메모 (선택)">
+        </div>
+
+        <div class="photo-upload-box">
+          <label class="photo-label">
+            📷 기둥 · 주변 사진 찍기 / 올리기
+            <input type="file" id="photoInput" accept="image/*" capture="environment">
+          </label>
+        </div>
+        <div id="photoPreviewWrap" class="photo-preview-mini" style="display:none;">
+          <img id="photoPreviewImg" alt="미리보기">
+          <span>사진 첨부됨</span>
+          <button type="button" class="photo-clear-btn" id="clearPhotoBtn">삭제</button>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button type="button" class="btn btn-primary" id="saveBtn">여기에 주차 저장</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🕘 최근 주차 기록</span>
+          <span id="topFloorHint" style="font-size:12px;font-weight:600;color:var(--muted);"></span>
+        </div>
+        <div id="historyView" class="history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal" id="photoModal"><img id="modalImg" alt="확대 사진"></div>
+
+<script>
+(function() {
+  const KEY_CURRENT = 'parking_current_v1';
+  const KEY_HISTORY = 'parking_history_v1';
+
+  let selFloor = 'B4';
+  let selZone = '';
+  let pendingPhoto = '';
+  let confirmClearMode = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function readJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeJSON(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+      return true;
+    } catch (e) {
+      showToast('저장 공간이 부족해요. 사진 없이 저장해 주세요.');
+      return false;
+    }
+  }
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return iso;
+    const mm = d.getMonth() + 1;
+    const dd = d.getDate();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    const days = ['일','월','화','수','목','금','토'];
+    return `${mm}/${dd}(${days[d.getDay()]}) ${hh}:${mi}`;
+  }
+
+  function formatElapsed(iso) {
+    if (!iso) return '';
+    const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return '방금 주차';
+    if (mins < 60) return `${mins}분 경과`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem ? `${hrs}시간 ${rem}분 경과` : `${hrs}시간 경과`;
+  }
+
+  function formatSpotTitle(item) {
+    if (!item) return '';
+    const parts = [];
+    if (item.floor) parts.push(item.floor);
+    if (item.zone) parts.push(item.zone.endsWith('구역') ? item.zone : `${item.zone}구역`);
+    if (item.pillar) parts.push(item.pillar.endsWith('번') ? item.pillar : `${item.pillar}번`);
+    return parts.join(' · ') || '위치 미지정';
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  function renderCurrent() {
+    const cur = readJSON(KEY_CURRENT, null);
+    const view = $('currentView');
+    const badge = $('elapsedBadge');
+
+    if (!cur) {
+      badge.textContent = '';
+      view.innerHTML = `
+        <div class="current-empty">
+          <span class="big-emoji">🅿️</span>
+          저장된 주차 위치가 없어요.<br>주차하고 아래에서 층과 구역을 눌러 저장해 두세요!
+        </div>`;
+      return;
+    }
+
+    badge.textContent = formatElapsed(cur.savedAt);
+    const title = formatSpotTitle(cur);
+    const memoHtml = cur.memo ? `<div class="spot-memo">📝 ${escapeHtml(cur.memo)}</div>` : '';
+    const photoHtml = cur.photo ? `
+      <div class="spot-photo-wrap">
+        <img src="${cur.photo}" alt="주차 위치 사진" id="currentPhotoImg">
+      </div>` : '';
+
+    const clearBtnHtml = confirmClearMode
+      ? `<button type="button" class="btn btn-danger-solid" id="confirmClearBtn">정말 출차 완료할까요?</button>
+         <button type="button" class="btn btn-ghost" id="cancelClearBtn">취소</button>`
+      : `<button type="button" class="btn btn-danger" id="clearCurrentBtn">🚙 출차 완료 (비우기)</button>`;
+
+    view.innerHTML = `
+      <div class="spot-hero">
+        <div class="spot-badge">현재 주차 중</div>
+        <div class="spot-main">${escapeHtml(title)}</div>
+        <div class="spot-meta">
+          <span>🕒 ${formatTime(cur.savedAt)}</span>
+        </div>
+        ${memoHtml}
+      </div>
+      ${photoHtml}
+      <div class="btn-row">${clearBtnHtml}</div>
+    `;
+
+    if (cur.photo && $('currentPhotoImg')) {
+      $('currentPhotoImg').onclick = () => {
+        $('modalImg').src = cur.photo;
+        $('photoModal').classList.add('open');
+      };
+    }
+
+    if (confirmClearMode) {
+      $('confirmClearBtn').onclick = () => {
+        localStorage.removeItem(KEY_CURRENT);
+        confirmClearMode = false;
+        renderCurrent();
+        showToast('출차 완료! 다음 주차 때 다시 기록해 주세요.');
+      };
+      $('cancelClearBtn').onclick = () => {
+        confirmClearMode = false;
+        renderCurrent();
+      };
+    } else {
+      $('clearCurrentBtn').onclick = () => {
+        confirmClearMode = true;
+        renderCurrent();
+      };
+    }
+  }
+
+  function renderHistory() {
+    const list = readJSON(KEY_HISTORY, []);
+    const box = $('historyView');
+    const hint = $('topFloorHint');
+
+    if (!list.length) {
+      hint.textContent = '';
+      box.innerHTML = `<div style="font-size:13.5px;color:var(--muted);text-align:center;padding:10px 0;">아직 주차 기록이 없어요.</div>`;
+      return;
+    }
+
+    const counts = {};
+    list.forEach(x => { if (x.floor) counts[x.floor] = (counts[x.floor] || 0) + 1; });
+    const top = Object.entries(counts).sort((a,b) => b[1] - a[1])[0];
+    hint.textContent = top ? `자주 대는 층: ${top[0]}` : '';
+
+    box.innerHTML = list.slice(0, 8).map(item => `
+      <div class="history-item">
+        <div>
+          <div class="history-spot">${escapeHtml(formatSpotTitle(item))}</div>
+          ${item.memo ? `<div class="history-sub">${escapeHtml(item.memo)}</div>` : ''}
+        </div>
+        <div class="history-time">${formatTime(item.savedAt)}</div>
+      </div>
+    `).join('');
+  }
+
+  function syncButtons() {
+    document.querySelectorAll('#floorGrid .pick-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.floor === selFloor);
+    });
+    document.querySelectorAll('#zoneGrid .pick-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.zone === selZone);
+    });
+    $('customZoneWrap').style.display = selZone === 'CUSTOM' ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('#floorGrid .pick-btn').forEach(btn => {
+    btn.onclick = () => { selFloor = btn.dataset.floor; syncButtons(); };
+  });
+
+  document.querySelectorAll('#zoneGrid .pick-btn').forEach(btn => {
+    btn.onclick = () => {
+      selZone = btn.dataset.zone;
+      syncButtons();
+      if (selZone === 'CUSTOM') $('customZoneInput').focus();
+    };
+  });
+
+  document.querySelectorAll('#quickTags .tag-btn').forEach(btn => {
+    btn.onclick = () => {
+      const tag = btn.dataset.tag;
+      const cur = $('memoInput').value.trim();
+      const parts = cur ? cur.split(',').map(x => x.trim()).filter(Boolean) : [];
+      if (parts.includes(tag)) {
+        $('memoInput').value = parts.filter(x => x !== tag).join(', ');
+        btn.classList.remove('active');
+      } else {
+        parts.push(tag);
+        $('memoInput').value = parts.join(', ');
+        btn.classList.add('active');
+      }
+    };
+  });
+
+  $('photoInput').onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 800;
+        let w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        pendingPhoto = canvas.toDataURL('image/jpeg', 0.72);
+        $('photoPreviewImg').src = pendingPhoto;
+        $('photoPreviewWrap').style.display = 'flex';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  $('clearPhotoBtn').onclick = () => {
+    pendingPhoto = '';
+    $('photoInput').value = '';
+    $('photoPreviewWrap').style.display = 'none';
+  };
+
+  $('saveBtn').onclick = () => {
+    const zoneVal = selZone === 'CUSTOM' ? $('customZoneInput').value.trim() : selZone;
+    const pillarVal = $('pillarInput').value.trim();
+    const memoVal = $('memoInput').value.trim();
+
+    const record = {
+      floor: selFloor,
+      zone: zoneVal,
+      pillar: pillarVal,
+      memo: memoVal,
+      photo: pendingPhoto,
+      savedAt: new Date().toISOString()
+    };
+
+    if (!writeJSON(KEY_CURRENT, record)) return;
+
+    const history = readJSON(KEY_HISTORY, []);
+    history.unshift({
+      floor: record.floor,
+      zone: record.zone,
+      pillar: record.pillar,
+      memo: record.memo,
+      savedAt: record.savedAt
+    });
+    writeJSON(KEY_HISTORY, history.slice(0, 20));
+
+    confirmClearMode = false;
+    pendingPhoto = '';
+    $('photoInput').value = '';
+    $('photoPreviewWrap').style.display = 'none';
+    $('pillarInput').value = '';
+    $('memoInput').value = '';
+    document.querySelectorAll('#quickTags .tag-btn').forEach(b => b.classList.remove('active'));
+
+    renderCurrent();
+    renderHistory();
+    showToast(`${formatSpotTitle(record)} 저장 완료!`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  $('photoModal').onclick = () => $('photoModal').classList.remove('open');
+
+  const hist = readJSON(KEY_HISTORY, []);
+  if (hist[0] && hist[0].floor) selFloor = hist[0].floor;
+  syncButtons();
+  renderCurrent();
+  renderHistory();
+  setInterval(() => {
+    const cur = readJSON(KEY_CURRENT, null);
+    if (cur) $('elapsedBadge').textContent = formatElapsed(cur.savedAt);
+  }, 30000);
+})();
+</script>
+</body>
+</html>

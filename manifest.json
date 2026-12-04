@@ -1,0 +1,17 @@
+{
+  "name": "주차 자리 기록",
+  "short_name": "주차기록",
+  "description": "지하주차장 층·구역·기둥 사진 1초 저장 웹앱",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
